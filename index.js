@@ -1,47 +1,24 @@
 // Flux : tes flux RSS / Atom et tes chaînes YouTube, dans l'ordre de parution, sans algorithme.
 // Colonne des sources à gauche, articles en cartes (image, extrait) rangés par jour, un panneau de lecture à droite ; « Plus tard » pour garder un article.
 // Les nouveautés s'affichent sur l'accueil (widget) et en notification ; la mise à jour se fait toutes les 30 min, même onglet fermé.
+const STEP = 'clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))';
 const CSS = `
-.fxWrap{max-width:1400px;margin:0 auto;padding:22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;height:100%}
-.fxAdd{display:flex;gap:10px;flex-wrap:wrap}
-.fxAdd input,.fxSearch{flex:1;min-width:220px;font:14px var(--text,monospace);color:#fff;background:#0d0820;border:0;box-shadow:inset 0 0 0 2px var(--line2,#3a2a6e);padding:10px 12px;outline:0}
-.fxAdd input:focus,.fxSearch:focus{box-shadow:inset 0 0 0 2px var(--magenta,#e01ec8)}
-.fxBody{display:grid;grid-template-columns:240px minmax(0,1fr) minmax(0,420px);gap:16px;min-height:0;flex:1;align-items:start}
-.fxBody.noRead{grid-template-columns:240px minmax(0,1fr)}
-.fxSide{display:flex;flex-direction:column;gap:4px;position:sticky;top:0}
-.fxSide .label{margin:8px 0 4px}
-.fxSrc{all:unset;cursor:var(--cp,pointer);display:grid;grid-template-columns:18px 1fr auto auto;gap:8px;align-items:center;padding:7px 8px;font-size:14px;color:var(--lilac,#d9c6ff)}
-.fxSrc img{width:16px;height:16px;image-rendering:pixelated}
-.fxSrc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fxSrc b{font:8px var(--title);background:var(--magenta,#e01ec8);color:#fff;padding:3px 4px 2px}
-.fxSrc i{font-style:normal;color:var(--muted,#8f7bb8);visibility:hidden;padding:0 2px}
-.fxSrc:hover{background:rgba(255,255,255,.05)} .fxSrc:hover i{visibility:visible} .fxSrc i:hover{color:#ff4f6d}
-.fxSrc.on{background:rgba(224,30,200,.16);box-shadow:inset 3px 0 0 var(--magenta,#e01ec8);color:#fff}
-.fxSrc.bad span{text-decoration:line-through;opacity:.6}
-.fxMain{display:flex;flex-direction:column;gap:10px;min-width:0}
-.fxBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.fxTab{all:unset;cursor:var(--cp,pointer);font:8px var(--title);letter-spacing:1px;padding:8px 10px;color:var(--muted,#8f7bb8);box-shadow:inset 0 0 0 2px var(--line2,#3a2a6e)}
-.fxTab.on{color:#fff;background:rgba(224,30,200,.2);box-shadow:inset 0 0 0 2px var(--magenta,#e01ec8)}
-.fxDay{font:8px var(--title);letter-spacing:2px;color:var(--muted,#8f7bb8);margin:10px 0 2px;display:flex;align-items:center;gap:10px}
-.fxDay::after{content:'';flex:1;height:2px;background:var(--line2,#3a2a6e)}
-.fxCard{display:grid;grid-template-columns:120px 1fr;gap:4px 14px;padding:10px;cursor:var(--cp,pointer);background:color-mix(in srgb,var(--line2,#3a2a6e) 28%,#000);box-shadow:inset 0 0 0 2px var(--line2,#3a2a6e),4px 4px 0 rgba(0,0,0,.4)}
-.fxCard.noImg{grid-template-columns:1fr}
-.fxCard:hover{box-shadow:inset 0 0 0 2px var(--lilac,#d9c6ff),4px 4px 0 rgba(0,0,0,.4)}
-.fxCard.sel{box-shadow:inset 0 0 0 2px var(--magenta,#e01ec8),4px 4px 0 rgba(0,0,0,.4)}
-.fxCard.new{box-shadow:inset 4px 0 0 var(--yellow,#ffd84a),inset 0 0 0 2px var(--line2,#3a2a6e),4px 4px 0 rgba(0,0,0,.4)}
-.fxCard.read{opacity:.6}
-.fxThumb{grid-row:span 3;width:120px;height:68px;object-fit:cover;background:#0d0820;box-shadow:0 0 0 2px #000}
-.fxMeta{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted,#8f7bb8);min-width:0}
-.fxMeta img{width:14px;height:14px} .fxMeta .fxLater{margin-left:auto;color:var(--yellow,#ffd84a)}
-.fxCard h4{margin:0;font:600 15px var(--text,monospace);color:#fff;line-height:1.3}
-.fxCard p{margin:0;font-size:13px;color:var(--lilac,#d9c6ff);opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fxRead{position:sticky;top:0;display:flex;flex-direction:column;gap:10px;padding:16px;background:color-mix(in srgb,var(--line2,#3a2a6e) 22%,#000);box-shadow:inset 0 0 0 2px var(--line2,#3a2a6e),6px 6px 0 rgba(0,0,0,.45);max-height:calc(100vh - 200px);overflow-y:auto}
-.fxRead img.big{width:100%;max-height:240px;object-fit:cover;box-shadow:0 0 0 2px #000}
-.fxRead h3{margin:0;font:600 20px var(--text,monospace);color:#fff;line-height:1.3}
-.fxRead .txt{font-size:15px;line-height:1.6;color:var(--lilac,#d9c6ff);white-space:pre-wrap;word-break:break-word}
-.fxRead .row{display:flex;gap:8px;flex-wrap:wrap}
-.fxEmpty{opacity:.75;text-align:center;padding:30px 0;display:flex;flex-direction:column;gap:12px;align-items:center}
-.fxSugg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}`;
+.fxTop{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .fxTop .smT{margin-right:auto} .fxTop .btn,.fxAdd .btn{margin:0}
+.fxAdd{display:flex;gap:12px;flex-wrap:wrap} .fxAdd[hidden]{display:none} .fxAdd input,.fxSearch{flex:1;min-width:220px;box-sizing:border-box;font:17px var(--text);color:var(--shell);background:var(--field);border:0;box-shadow:inset 0 0 0 3px var(--line);padding:11px 14px;outline:0} .fxAdd input:focus,.fxSearch:focus{box-shadow:inset 0 0 0 3px var(--magenta)} .fxSearch{flex:0 1 300px}
+.fxSrc img{width:18px;height:18px;image-rendering:pixelated;flex:none} .fxSrc>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fxSrc .fxDel{all:unset;cursor:var(--cp,pointer);padding:4px 6px;opacity:0;font-size:15px} .fxSrc:hover .fxDel,.fxDel:focus-visible{opacity:1} .fxDel:hover{color:var(--red,#ff4f6d)} .fxSrc.bad>span{text-decoration:line-through;opacity:.6}
+.fxBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:20px;align-items:start} .fxBody.noRead{grid-template-columns:minmax(0,1fr)}
+.fxMain{display:flex;flex-direction:column;gap:12px;min-width:0} .fxBody.noRead .fxMain{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))} .fxDay,.fxEmpty,.fxMain>.btn{grid-column:1/-1}
+.fxTab{all:unset;cursor:var(--cp,pointer);font:17px var(--text);padding:9px 16px;color:var(--lilac);background:var(--win);box-shadow:inset 0 0 0 3px var(--line)} .fxTab:hover{color:var(--shell)} .fxTab:focus-visible{outline:2px solid var(--shell)} .fxTab.on{color:#fff;background:var(--magenta);box-shadow:inset 0 -4px rgba(0,0,0,.3)}
+.fxDay{font:13px var(--title);color:var(--pink);margin:12px 0 0;display:flex;align-items:center;gap:14px} .fxDay::after{content:'';flex:1;height:3px;background:var(--line)}
+.fxCard{display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:6px 18px;padding:14px;cursor:var(--cp,pointer);background:var(--win);box-shadow:inset 0 0 0 3px var(--line);${STEP}}
+.fxCard.noImg{grid-template-columns:minmax(0,1fr)} .fxCard:is(:hover,:focus-visible){box-shadow:inset 0 0 0 3px var(--pink);outline:0} .fxCard.sel{box-shadow:inset 0 0 0 4px var(--magenta);background:color-mix(in srgb,var(--magenta) 14%,var(--win))} .fxCard.new{box-shadow:inset 6px 0 0 var(--yellow,#ffd84a),inset 0 0 0 3px var(--line)} .fxCard.new:is(:hover,:focus-visible){box-shadow:inset 6px 0 0 var(--yellow,#ffd84a),inset 0 0 0 3px var(--pink)} .fxCard.read>*{opacity:.65}
+.fxThumb{grid-row:1/4;width:168px;height:104px;object-fit:cover;background:var(--field)}
+.fxMeta{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--muted);min-width:0} .fxMeta img{width:16px;height:16px} .fxMeta .fxLater{margin-left:auto;color:var(--yellow,#ffd84a)}
+.fxCard h4{margin:0;font:600 19px/1.3 var(--text);color:var(--shell)} .fxCard p{margin:0;font-size:16px;line-height:1.35;color:var(--lilac);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fxRead{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px;padding:22px;background:var(--win);box-shadow:inset 0 0 0 3px var(--line);max-height:calc(100vh - 40px);box-sizing:border-box;overflow-y:auto} .fxBody.noRead .fxRead{display:none}
+.fxRead img.big{width:100%;max-height:280px;object-fit:cover} .fxRead h3{margin:0;font:600 24px/1.3 var(--text);color:var(--shell)} .fxRead .txt{font-size:18px;line-height:1.6;color:var(--lilac);white-space:pre-wrap;word-break:break-word} .fxRead .row{display:flex;gap:12px;flex-wrap:wrap} .fxRead .btn{margin:0}
+.fxEmpty{text-align:center;padding:40px 0;font-size:18px;color:var(--lilac);display:flex;flex-direction:column;gap:18px;align-items:center} .fxSugg{display:flex;flex-wrap:wrap;gap:12px;justify-content:center} .fxSugg .btn{margin:0}
+@media (max-width:1180px){.fxBody{grid-template-columns:minmax(0,1fr)} .fxRead{grid-row:1;position:static;max-height:none}} @media (max-width:560px){.fxCard{grid-template-columns:104px minmax(0,1fr)} .fxThumb{width:104px;height:78px}}`;
 const KEEP = 60, READMAX = 3000, LATERMAX = 300;
 // pour démarrer : des flux connus (on peut tous les retirer)
 const SUGG = [['Le Monde', 'https://www.lemonde.fr/rss/une.xml'], ['Numerama', 'https://www.numerama.com/feed/'], ['Korben', 'https://korben.info/feed'],
@@ -125,15 +102,17 @@ export default async function (ctx) {
   const fav = feed => { try { return 'https://www.google.com/s2/favicons?sz=32&domain=' + new URL(feed).hostname.replace(/^feeds?\./, ''); } catch { return ''; } };
   const imgEl = (src, cls) => { const i = el('img', cls); i.src = src; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); return i; };
 
-  const wrap = el('div', 'fxWrap'), add = el('div', 'fxAdd'), inp = el('input'), addB = el('button', 'btn main px', 'AJOUTER'), upB = el('button', 'btn px', 'ACTUALISER'), allB = el('button', 'btn px', 'TOUT LU');
-  const side = el('div', 'fxSide'), main = el('div', 'fxMain'), reader = el('div', 'fxRead'), body = el('div', 'fxBody noRead'), head = el('div', 'agHead'), bar = el('div', 'fxBar'), list = el('div', 'fxMain');
+  const { pixIcon, PIX } = host;
+  const link = (label, pix, on, run, extra = '', cls = '') => { const b = el('button', 'smLink' + (on ? ' on' : '') + (cls ? ' ' + cls : '')); b.innerHTML = pix && PIX[pix] ? pixIcon(PIX[pix]) : ''; b.append(el('span', '', label)); if (extra !== '') b.append(el('i', '', String(extra))); if (on) b.setAttribute('aria-current', 'true'); b.onclick = run; return b; };  // une ligne du menu de gauche, comme dans NeoDex
+  let adding = false;  // la page « Ajouter une source »
+  const wrap = el('div', 'smLay'), page = el('div', 'smMain'), title = el('h1', 'smT', ''), add = el('div', 'fxAdd'), inp = el('input'), addB = el('button', 'btn main px', 'Ajouter'), upB = el('button', 'btn px', 'Actualiser'), allB = el('button', 'btn px', 'Tout marquer lu');
+  const side = el('nav', 'smSide'), reader = el('div', 'fxRead'), body = el('div', 'fxBody noRead'), head = el('div', 'fxTop'), bar = el('div', 'fxTop'), list = el('div', 'fxMain');
   const search = Object.assign(el('input', 'fxSearch'), { placeholder: 'Rechercher dans les titres…', spellcheck: false });
-  inp.placeholder = 'Lien d\'un flux RSS, d\'un site (son flux est trouvé tout seul) ou d\'une chaîne YouTube (youtube.com/@nom)';
-  head.append(el('span', 'label', 'Flux'), el('span', 'hint', 'dans l\'ordre de parution, rien d\'autre'));
-  add.append(inp, addB, upB, allB); main.append(bar, list); body.append(side, main, reader); wrap.append(head, add, body); view.replaceChildren(wrap);
+  inp.placeholder = 'Lien d\'un flux RSS, d\'un site ou d\'une chaîne YouTube';
+  side.setAttribute('aria-label', 'Flux'); head.append(title, upB, allB); add.append(inp, addB); body.append(list, reader); page.append(head, add, bar, body); wrap.append(side, page); view.replaceChildren(wrap);
 
   const ago = t => { if (!t) return ''; const s = (Date.now() - t) / 1000; return s < 3600 ? 'il y a ' + Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 ? 'il y a ' + Math.round(s / 3600) + ' h' : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
-  const dayOf = t => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const k = (d0 - new Date(t).setHours(0, 0, 0, 0)) / 864e5; return !t ? 'SANS DATE' : k <= 0 ? "AUJOURD'HUI" : k === 1 ? 'HIER' : k < 7 ? 'CETTE SEMAINE' : k < 31 ? 'CE MOIS-CI' : 'PLUS ANCIEN'; };
+  const dayOf = t => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const k = (d0 - new Date(t).setHours(0, 0, 0, 0)) / 864e5; return !t ? 'Sans date' : k <= 0 ? "Aujourd'hui" : k === 1 ? 'Hier' : k < 7 ? 'Cette semaine' : k < 31 ? 'Ce mois-ci' : 'Plus ancien'; };
   function markRead(i, on = true) { on ? read.add(i.id) : read.delete(i.id); save(); render(); widget(); }
   function toggleLater(i) {
     if (isLater(i.id)) st.later = st.later.filter(x => x.id !== i.id);
@@ -144,7 +123,7 @@ export default async function (ctx) {
   function renderReader(i) {
     body.classList.toggle('noRead', !i);
     if (!i) return reader.replaceChildren();
-    const open = el('button', 'btn main px', 'OUVRIR L\'ARTICLE'), later = el('button', 'btn px', isLater(i.id) ? 'RETIRER DE PLUS TARD' : 'PLUS TARD'), unread = el('button', 'btn px', 'NON LU'), close = el('button', 'btn px', '✕');
+    const open = el('button', 'btn main px', 'Ouvrir l\'article'), later = el('button', 'btn px', isLater(i.id) ? 'Retirer de Plus tard' : 'Plus tard'), unread = el('button', 'btn px', 'Non lu'), close = el('button', 'btn px', '✕');
     open.onclick = () => host.newTab(i.link); later.onclick = () => toggleLater(i); unread.onclick = () => { markRead(i, false); };
     close.onclick = () => { sel = null; render(); };
     const meta = el('div', 'fxMeta'); meta.append(imgEl(fav(i.src?.feed || i.feed), ''), el('span', '', (i.src?.title || i.srcTitle || '') + (i.by ? ' · ' + i.by : '') + ' · ' + ago(i.at)));
@@ -152,22 +131,29 @@ export default async function (ctx) {
   }
   function render() {
     // la colonne des sources : toutes, plus tard, puis chaque flux avec ses non lus
-    const srcRow = (key, name, icon, n, s) => {
-      const r = el('button', 'fxSrc' + (only === key ? ' on' : '') + (s?.err ? ' bad' : '')); r.append(icon ? imgEl(icon, '') : el('span'), el('span', '', name), n ? el('b', '', String(n)) : el('span'));
-      if (s) { const x = el('i', '', '✕'); x.title = 'Retirer cette source';
-        x.onclick = async e => { e.stopPropagation(); if (!await host.confirm('Retirer « ' + (s.title || s.feed) + ' » ?', { ok: 'Retirer', danger: true })) return;
-          st.sources = st.sources.filter(y => y !== s); delete st.items[s.feed]; if (only === s.feed) only = null; await save(); render(); widget(); };
-        r.append(x); r.title = s.err ? 'Erreur : ' + s.err : s.feed; }
-      r.onclick = () => { only = only === key ? null : key; if (key === '@later') tab = 'all'; render(); };
+    const go = key => () => { adding = false; only = key; if (key === '@later') tab = 'all'; render(); };
+    const srcRow = s => {
+      const n = (st.items[s.feed] || []).filter(i => !read.has(i.id)).length, on = !adding && only === s.feed, r = link(s.title || s.feed, '', on, go(on ? null : s.feed), n || '', 'fxSrc' + (s.err ? ' bad' : '')), ic = fav(s.feed), x = el('span', 'fxDel', '✕');
+      if (ic) r.prepend(imgEl(ic, '')); r.append(x); x.title = 'Retirer cette source'; r.title = s.err ? 'Erreur : ' + s.err : s.feed;
+      x.onclick = async e => { e.stopPropagation(); if (!await host.confirm('Retirer « ' + (s.title || s.feed) + ' » ?', { ok: 'Retirer', danger: true })) return;
+        st.sources = st.sources.filter(y => y !== s); delete st.items[s.feed]; if (only === s.feed) only = null; await save(); render(); widget(); };
       return r;
     };
-    side.replaceChildren(el('span', 'label', 'Sources'), srcRow(null, 'Tout', '', fresh().length), srcRow('@later', 'Plus tard', '', st.later.length),
-      ...st.sources.map(s => srcRow(s.feed, s.title || s.feed, fav(s.feed), (st.items[s.feed] || []).filter(i => !read.has(i.id)).length, s)));
+    if (!st.sources.length) adding = true;
+    side.replaceChildren(el('h1', 'smT', 'Flux'), link('Tous les articles', 'mList', !adding && only === null, go(null), fresh().length || ''), link('Plus tard', 'mClock', !adding && only === '@later', go('@later'), st.later.length || ''),
+      link('Ajouter une source', 'mAdd', adding, () => { adding = true; render(); inp.focus(); }), ...(st.sources.length ? [el('div', 'smKick', 'Sources')] : []), ...st.sources.map(srcRow));
+    title.textContent = adding ? 'Ajouter une source' : only === '@later' ? 'Plus tard' : only ? st.sources.find(s => s.feed === only)?.title || 'Flux' : 'Tous les articles';
+    add.hidden = !adding; upB.hidden = allB.hidden = adding; bar.style.display = adding ? 'none' : '';
+    if (adding) {
+      const e = el('div', 'fxEmpty'), s = el('div', 'fxSugg'); e.append(el('div', '', 'Ajoute un flux, un site ou une chaîne YouTube pour commencer. Quelques idées :'), s);
+      for (const [name, url] of SUGG) if (!st.sources.some(x => x.feed === url)) { const b = el('button', 'btn px', '+ ' + name); b.onclick = () => { inp.value = url; addB.click(); }; s.append(b); }
+      body.classList.add('noRead'); reader.replaceChildren(); return list.replaceChildren(e);
+    }
     // la barre : non lus / tout, recherche
     const tb = (k, name) => { const b = el('button', 'fxTab' + (tab === k ? ' on' : ''), name); b.onclick = () => { tab = k; render(); }; return b; };
     if (!bar.contains(search)) search.oninput = () => { q = search.value.trim().toLowerCase(); render(); };
     const nNew = fresh().length;
-    bar.replaceChildren(tb('new', 'NON LUS · ' + nNew), tb('all', 'TOUT'), search, el('span', 'hint', busy ? 'Mise à jour…' : st.sources.length ? 'toutes les 30 min' : ''));
+    bar.replaceChildren(tb('new', 'Non lus · ' + nNew), tb('all', 'Tout'), search, el('span', 'hint', busy ? 'Mise à jour…' : st.sources.length ? 'toutes les 30 min' : ''));
     let items = only === '@later' ? st.later.map(x => ({ ...x, src: st.sources.find(s => s.feed === x.feed) || { title: x.srcTitle, feed: x.feed } })) : all().filter(i => !only || i.src.feed === only);
     if (tab === 'new' && only !== '@later') items = items.filter(i => !read.has(i.id) || i.id === sel);
     if (q) items = items.filter(i => (i.title + ' ' + (i.sum || '')).toLowerCase().includes(q));
@@ -181,6 +167,7 @@ export default async function (ctx) {
       meta.append(imgEl(fav(i.src.feed), ''), el('span', '', (i.src.title || '').slice(0, 30) + ' · ' + ago(i.at)));
       if (isLater(i.id)) meta.append(el('span', 'fxLater', '★ plus tard'));
       c.append(meta, el('h4', '', i.title)); if (i.sum) c.append(el('p', '', i.sum.slice(0, 300)));
+      c.tabIndex = 0; c.onkeydown = e => { if (e.key === 'Enter') openItem(i); };
       c.onclick = () => openItem(i); c.ondblclick = () => host.newTab(i.link);
       c.oncontextmenu = e => { e.preventDefault(); toggleLater(i); };
       c.title = 'Clic : lire l\'extrait · double-clic : ouvrir l\'article · clic droit : plus tard';
@@ -188,13 +175,10 @@ export default async function (ctx) {
     }
     if (!out.length) {
       const e = el('div', 'fxEmpty');
-      if (!st.sources.length) {
-        e.append(el('div', '', 'Ajoute un flux, un site ou une chaîne YouTube pour commencer. Quelques idées :'));
-        const s = el('div', 'fxSugg'); for (const [name, url] of SUGG) { const b = el('button', 'btn px', '+ ' + name); b.onclick = () => { inp.value = url; addB.click(); }; s.append(b); } e.append(s);
-      } else e.append(el('div', '', only === '@later' ? 'Rien de gardé pour plus tard (clic droit sur un article).' : tab === 'new' ? 'Tout est lu. ✓' : 'Rien pour l\'instant.'));
+      e.append(el('div', '', only === '@later' ? 'Rien de gardé pour plus tard (clic droit sur un article).' : tab === 'new' ? 'Tout est lu.' : 'Rien pour l\'instant.'));
       out.push(e);
     }
-    if (more) { const b = el('button', 'btn px', 'VOIR TOUT (' + more + ' de plus)'); b.style.margin = '8px auto'; b.onclick = () => { showAll = true; render(); }; out.push(b); }
+    if (more) { const b = el('button', 'btn px', 'Voir tout (' + more + ' de plus)'); b.style.margin = '8px auto'; b.onclick = () => { showAll = true; render(); }; out.push(b); }
     list.replaceChildren(...out);
     renderReader(sel && (all().find(i => i.id === sel) || st.later.find(x => x.id === sel)));
   }
@@ -202,7 +186,7 @@ export default async function (ctx) {
     if (st.sources.some(s => s.feed === feed)) throw new Error('déjà dans ta liste');
     const src = { feed, title: '' }; await refresh(src, xml);
     if (src.err) throw new Error(src.err);
-    st.sources.push(src); await save(); render(); widget(); return src;
+    st.sources.push(src); adding = false; await save(); render(); widget(); return src;
   }
   view.__fx = { add: addSource, reset: async () => { st.sources = []; st.items = {}; st.later = []; read.clear(); only = null; tab = 'new'; await save(); render(); widget(); } };  // pour l'auto-test (qui part d'une liste vide)
   addB.onclick = async () => {
