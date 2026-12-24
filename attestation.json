@@ -1,9 +1,9 @@
 {
   "pluginId": "neodex.flux",
   "repo": "NDesumeur/neodex-plugin-flux",
-  "version": "1.0.6",
-  "sha256": "a5d7ac02a5e136950f3e1d4a68130f0541ede0ef5d20b1f06defd5f6f7c5c117",
-  "approvedAt": "2026-11-16T04:14:35.944Z",
-  "neobase": ">=4.0.0",
-  "signature": "GeESZow0oq9jSzr7wiveY5NePC1qtz4T/giIVfhR3SGANjghj6R0D5TskuDcusrDksfaM/u/47tZ41GrEq9mAA=="
+  "version": "1.1.0",
+  "sha256": "41c6abbdfe5bcd3317d0392b10e92294f55584df5bba92aa86a893693b9cd61c",
+  "approvedAt": "2026-12-24T18:59:36.950Z",
+  "neobase": ">=4.6.0",
+  "signature": "90O6QSo7rLqC2v+OG/QrjZhkJHhKhrDVtxWXS5ZrCoQhcx0/Ok2NSWjYrso2U+9PyAFmHqaoUiQ/vl8esiWRCg=="
 }
